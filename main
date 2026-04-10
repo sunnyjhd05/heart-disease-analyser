@@ -1,0 +1,84 @@
+import pandas as pd
+import numpy as np
+import matplotlib.pyplot as plt
+import seaborn as sns
+from sklearn.model_selection import train_test_split
+from sklearn.preprocessing import StandardScaler
+from sklearn.pipeline import Pipeline
+from sklearn.linear_model import LogisticRegression
+from sklearn.tree import DecisionTreeClassifier, plot_tree
+from sklearn.metrics import accuracy_score, precision_score, recall_score, f1_score, confusion_matrix3,2,2,4,4,4,1,4,3,4,4,4],
+ #data
+data = {
+    'age': [63,67,67,37,41,56,57,56,44,52,57,48,54,63,45],
+    'sex': [1,1,1,1,0,1,0,0,1,1,1,1,1,0,1],
+    'cp': [1,4,4,3,2,2,4,4,4,1,4,3,4,4,4],
+    'trestbps': [145,160,120,130,130,140,140,140,108,134,220,124,122,110,110],
+    'chol': [233,286,229,250,204,294,192,294,141,218,224,274,286,211,264],
+    'fbs': [1,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+    'restecg': [2,2,2,0,2,2,0,0,2,2,2,2,2,2,0],
+    'thalach': [150,108,129,187,172,153,148,153,175,213,166,166,116,144,132],
+    'exang': [0,1,1,0,0,0,0,0,0,0,0,0,1,1,0],
+    'oldpeak': [2.3,1.5,2.6,3.5,1.4,1.3,0.4,1.3,1.0,1.4,4.2,1.8,3.2,1.8,1.2],
+    'slope': [3,2,2,3,1,2,2,2,2,3,3,3,2,2,2],
+    'ca': [0,3,2,0,0,0,0,0,0,0,0,0,3,0,0],
+    'thal': [6,3,7,0,2,3,6,3,7,3,7,3,3,7,3],
+    'target': [0,2,1,0,0,0,0,0,1,0,2,1,3,3,0]
+}
+df = pd.DataFrame(data)
+print("BUILT-IN DATA LOADED!")
+print(f"Shape: {df.shape}")
+print(df.head())
+# Prepare features and target
+X = df.drop('target', axis=1)
+y = (df['target'] > 0).astype(int)
+print(f"\nX shape: {X.shape}, y shape: {y.shape}")
+print("Target distribution:")
+print(y.value_counts())
+X_train, X_test, y_train, y_test = train_test_split(
+    X, y, test_size=0.3, random_state=42, stratify=y
+)
+# Logistic Regression
+lr_pipe = Pipeline([
+    ('scale', StandardScaler()),
+    ('model', LogisticRegression(random_state=42, max_iter=1000))
+])
+lr_pipe.fit(X_train, y_train)
+# Decision Tree
+dt_pipe = Pipeline([
+    ('model', DecisionTreeClassifier(max_depth=3, random_state=42))
+])
+dt_pipe.fit(X_train, y_train)
+y_pred_lr = lr_pipe.predict(X_test)
+y_pred_dt = dt_pipe.predict(X_test)
+def print_metrics(name, y_true, y_pred):
+    print(f"\n{'='*40}")
+    print(f"{name}")
+    print(f"{'='*40}")
+    print(f"Accuracy:  {accuracy_score(y_true, y_pred):.3f}")
+    print(f"Precision: {precision_score(y_true, y_pred):.3f}")
+    print(f"Recall:    {recall_score(y_true, y_pred):.3f}")
+    print(f"F1 Score:  {f1_score(y_true, y_pred):.3f}")
+print_metrics("Logistic Regression", y_test, y_pred_lr)
+print_metrics("Decision Tree", y_test, y_pred_dt)
+fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(12, 5))
+sns.heatmap(confusion_matrix(y_test, y_pred_lr), annot=True, fmt='d', cmap='Blues', ax=ax1)
+ax1.set_title('Logistic Regression')
+sns.heatmap(confusion_matrix(y_test, y_pred_dt), annot=True, fmt='d', cmap='Greens', ax=ax2)
+ax2.set_title('Decision Tree')
+plt.tight_layout()
+plt.show()
+print("\nDecision Tree Feature Importance:")
+dt_model = dt_pipe.named_steps['model']
+importance_df = pd.DataFrame({
+    'feature': X.columns,
+    'importance': dt_model.feature_importances_
+}).sort_values('importance', ascending=False)
+print(importance_df.head(8))
+# Visualize tree
+plt.figure(figsize=(15, 8))
+plot_tree(dt_model, feature_names=X.columns, 
+          class_names=['No Disease', 'Disease'], 
+          filled=True, rounded=True, fontsize=10)
+plt.title("Decision Tree - Heart Disease Prediction")
+plt.show()
